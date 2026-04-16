@@ -1,0 +1,98 @@
+@page "/paddles/{Id:int}"
+@inject IDbContextFactory<PickleballDbContext> DbContextFactory
+
+<PageTitle>@(_detail?.Paddle.Title ?? "Paddle Detail")</PageTitle>
+
+<NavLink class="back-link" href="/">&larr; Back to paddle list</NavLink>
+
+@if (_isLoading)
+{
+    <p class="status-message">Loading paddle details...</p>
+}
+else if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <p class="status-message error">@_errorMessage</p>
+}
+else if (_detail is null)
+{
+    <p class="status-message error">That paddle could not be found.</p>
+}
+else
+{
+    <section class="detail-layout">
+        <div class="detail-media">
+            <img src="@_detail.Paddle.ImageUrl" alt="@_detail.Paddle.Title" />
+        </div>
+
+        <div class="detail-copy">
+            <span class="eyebrow">Shared SQLite detail view</span>
+            <h1>@_detail.Paddle.Title</h1>
+            <p>@_detail.Paddle.Description</p>
+        </div>
+    </section>
+
+    <section class="review-section">
+        <h2>Reviews</h2>
+
+        @foreach (var review in _detail.Reviews)
+        {
+            <article class="review-card">
+                <div class="review-header">
+                    <strong>@review.ReviewerName</strong>
+                    <span>@($"{review.Rating}/5")</span>
+                </div>
+                <p>@review.Comment</p>
+            </article>
+        }
+    </section>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private Pickleball.Shared.Models.PaddleDetail? _detail;
+    private bool _isLoading = true;
+    private string? _errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _isLoading = true;
+        _errorMessage = null;
+
+        try
+        {
+            await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+            var paddle = await dbContext.Paddles
+                .AsNoTracking()
+                .SingleOrDefaultAsync(item => item.Id == Id);
+
+            if (paddle is null)
+            {
+                _detail = null;
+                return;
+            }
+
+            var reviews = await dbContext.Reviews
+                .AsNoTracking()
+                .Where(review => review.PaddleId == Id)
+                .OrderByDescending(review => review.Rating)
+                .ThenBy(review => review.ReviewerName)
+                .ToListAsync();
+
+            _detail = new Pickleball.Shared.Models.PaddleDetail
+            {
+                Paddle = paddle,
+                Reviews = reviews
+            };
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

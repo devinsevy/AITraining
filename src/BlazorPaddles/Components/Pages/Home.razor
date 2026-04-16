@@ -1,0 +1,62 @@
+﻿@page "/"
+@inject IDbContextFactory<PickleballDbContext> DbContextFactory
+
+<PageTitle>Blazor Pickleball Paddles</PageTitle>
+
+<section class="hero-panel">
+    <span class="eyebrow">Blazor + EF Core</span>
+    <h1>Browse pickleball paddles</h1>
+    <p>
+        This app reads the same seeded SQLite database as the API, MVC, and WPF versions.
+    </p>
+</section>
+
+@if (_isLoading)
+{
+    <p class="status-message">Loading paddles...</p>
+}
+else if (!string.IsNullOrWhiteSpace(_errorMessage))
+{
+    <p class="status-message error">@_errorMessage</p>
+}
+else
+{
+    <section class="card-grid">
+        @foreach (var paddle in _paddles)
+        {
+            <NavLink class="paddle-card" href="@($"/paddles/{paddle.Id}")">
+                <img src="@paddle.ImageUrl" alt="@paddle.Title" />
+                <div class="paddle-card-body">
+                    <h2>@paddle.Title</h2>
+                    <p>@paddle.Description</p>
+                </div>
+            </NavLink>
+        }
+    </section>
+}
+
+@code {
+    private List<Paddle> _paddles = [];
+    private bool _isLoading = true;
+    private string? _errorMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+            _paddles = await dbContext.Paddles
+                .AsNoTracking()
+                .OrderBy(paddle => paddle.Title)
+                .ToListAsync();
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+}

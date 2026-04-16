@@ -1,0 +1,34 @@
+@model PaddleDetail
+
+@{
+    ViewData["Title"] = Model.Paddle.Title;
+}
+
+<a class="back-link" asp-controller="Paddles" asp-action="Index">&larr; Back to paddle list</a>
+
+<section class="detail-layout">
+    <div class="detail-media">
+        <img src="@Model.Paddle.ImageUrl" alt="@Model.Paddle.Title" />
+    </div>
+
+    <div class="detail-copy">
+        <span class="eyebrow">Shared SQLite detail view</span>
+        <h1>@Model.Paddle.Title</h1>
+        <p class="detail-description">@Model.Paddle.Description</p>
+    </div>
+</section>
+
+<section class="review-section">
+    <h2>Reviews</h2>
+
+    @foreach (var review in Model.Reviews)
+    {
+        <article class="review-card">
+            <div class="review-header">
+                <strong>@review.ReviewerName</strong>
+                <span>@($"{review.Rating}/5")</span>
+            </div>
+            <p>@review.Comment</p>
+        </article>
+    }
+</section>

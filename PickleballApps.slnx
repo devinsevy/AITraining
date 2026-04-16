@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BlazorPaddles/BlazorPaddles.csproj" />
+    <Project Path="src/MvcPaddles/MvcPaddles.csproj" />
+    <Project Path="src/Pickleball.Shared/Pickleball.Shared.csproj" />
+    <Project Path="src/PickleballApi/PickleballApi.csproj" />
+    <Project Path="src/WpfPaddles/WpfPaddles.csproj" />
+  </Folder>
+</Solution>

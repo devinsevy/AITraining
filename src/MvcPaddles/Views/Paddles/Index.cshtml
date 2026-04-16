@@ -1,0 +1,24 @@
+@model IReadOnlyList<Paddle>
+
+@{
+    ViewData["Title"] = "Pickleball Paddles";
+}
+
+<section class="hero-panel mb-4">
+    <span class="eyebrow">ASP.NET Core MVC + Dapper</span>
+    <h1 class="display-6 fw-bold">Browse fake pickleball paddles</h1>
+    <p class="lead mb-0">Each card comes from the shared SQLite database used by every app in this workspace.</p>
+</section>
+
+<section class="card-grid">
+    @foreach (var paddle in Model)
+    {
+        <a class="paddle-card" asp-controller="Paddles" asp-action="Details" asp-route-id="@paddle.Id">
+            <img src="@paddle.ImageUrl" alt="@paddle.Title" />
+            <div class="paddle-card-body">
+                <h2>@paddle.Title</h2>
+                <p>@paddle.Description</p>
+            </div>
+        </a>
+    }
+</section>

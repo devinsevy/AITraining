@@ -74,11 +74,8 @@ npm-debug.log
 yarn-error.log
 *.log
 
-# Angular
+# Angular cache
 /.angular/
-angular.json
-tsconfig.json
-tslint.json
 
 # TypeScript
 *.ts.js
@@ -100,9 +97,9 @@ Thumbs.db
 .env.*.local
 
 # Database files
-*.db
-*.sqlite
-*.sqlite3
+data/*.db
+data/*.sqlite
+data/*.sqlite3
 
 # IDE
 .vscode/

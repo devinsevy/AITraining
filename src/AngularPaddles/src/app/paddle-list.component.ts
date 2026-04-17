@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { Paddle } from './models';
@@ -9,13 +9,13 @@ import { PaddleDataService } from './paddle-data.service';
   selector: 'app-paddle-list',
   imports: [CommonModule, RouterLink],
   template: `
-    @if (isLoading) {
+    @if (isLoading()) {
       <p class="status-message">Loading paddles...</p>
-    } @else if (errorMessage) {
-      <p class="status-message error">{{ errorMessage }}</p>
+    } @else if (errorMessage()) {
+      <p class="status-message error">{{ errorMessage() }}</p>
     } @else {
       <section class="card-grid">
-        @for (paddle of paddles; track paddle.id) {
+        @for (paddle of paddles(); track paddle.id) {
           <a class="paddle-card" [routerLink]="['/paddles', paddle.id]">
             <img [src]="paddle.imageUrl" [alt]="paddle.title" />
             <div class="paddle-card-body">
@@ -41,7 +41,9 @@ import { PaddleDataService } from './paddle-data.service';
       background: white;
       box-shadow: 0 20px 45px rgba(15, 23, 42, 0.08);
       text-decoration: none;
-      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
     }
 
     .paddle-card:hover {
@@ -84,17 +86,17 @@ import { PaddleDataService } from './paddle-data.service';
 export class PaddleListComponent implements OnInit {
   private readonly paddleData = inject(PaddleDataService);
 
-  protected paddles: Paddle[] = [];
-  protected isLoading = true;
-  protected errorMessage = '';
+  protected readonly paddles = signal<Paddle[]>([]);
+  protected readonly isLoading = signal(true);
+  protected readonly errorMessage = signal('');
 
   async ngOnInit(): Promise<void> {
     try {
-      this.paddles = await firstValueFrom(this.paddleData.getPaddles());
+      this.paddles.set(await firstValueFrom(this.paddleData.getPaddles()));
     } catch (error) {
-      this.errorMessage = error instanceof Error ? error.message : 'Unable to load paddles.';
+      this.errorMessage.set(error instanceof Error ? error.message : 'Unable to load paddles.');
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
     }
   }
 }

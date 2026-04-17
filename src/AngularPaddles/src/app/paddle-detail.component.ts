@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { PaddleDetail } from './models';
@@ -11,11 +11,11 @@ import { PaddleDataService } from './paddle-data.service';
   template: `
     <a class="back-link" routerLink="/">&larr; Back to paddle list</a>
 
-    @if (isLoading) {
+    @if (isLoading()) {
       <p class="status-message">Loading paddle details...</p>
-    } @else if (errorMessage) {
-      <p class="status-message error">{{ errorMessage }}</p>
-    } @else if (detail) {
+    } @else if (errorMessage()) {
+      <p class="status-message error">{{ errorMessage() }}</p>
+    } @else if (detail(); as detail) {
       <section class="detail-layout">
         <div class="detail-media">
           <img [src]="detail.paddle.imageUrl" [alt]="detail.paddle.title" />
@@ -138,25 +138,27 @@ export class PaddleDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly paddleData = inject(PaddleDataService);
 
-  protected detail: PaddleDetail | null = null;
-  protected isLoading = true;
-  protected errorMessage = '';
+  protected readonly detail = signal<PaddleDetail | null>(null);
+  protected readonly isLoading = signal(true);
+  protected readonly errorMessage = signal('');
 
   async ngOnInit(): Promise<void> {
     const id = Number(this.route.snapshot.paramMap.get('id'));
 
     if (!Number.isFinite(id)) {
-      this.errorMessage = 'Invalid paddle id.';
-      this.isLoading = false;
+      this.errorMessage.set('Invalid paddle id.');
+      this.isLoading.set(false);
       return;
     }
 
     try {
-      this.detail = await firstValueFrom(this.paddleData.getPaddle(id));
+      this.detail.set(await firstValueFrom(this.paddleData.getPaddle(id)));
     } catch (error) {
-      this.errorMessage = error instanceof Error ? error.message : 'Unable to load paddle details.';
+      this.errorMessage.set(
+        error instanceof Error ? error.message : 'Unable to load paddle details.',
+      );
     } finally {
-      this.isLoading = false;
+      this.isLoading.set(false);
     }
   }
 }

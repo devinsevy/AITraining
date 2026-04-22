@@ -43,7 +43,7 @@ else
                     <button class="star-btn @(review.IsFavorited ? "starred" : "")"
                             @onclick="() => ToggleFavoriteAsync(review)"
                             title="@(review.IsFavorited ? "Remove from favorites" : "Mark as favorite")">
-                        @(review.IsFavorited ? "\u2605" : "\u2606")
+                        @(review.IsFavorited ? "\U0001F412" : "\U0001F648")
                     </button>
                 </div>
                 <p>@review.Comment</p>
@@ -127,17 +127,17 @@ else
         font-size: 1.25rem;
         line-height: 1;
         cursor: pointer;
-        color: #aaa;
-        transition: color 0.15s, transform 0.1s;
+        transition: transform 0.1s;
         vertical-align: middle;
+        opacity: 0.35;
     }
 
     .star-btn:hover {
-        color: #f5a623;
         transform: scale(1.2);
+        opacity: 1;
     }
 
     .star-btn.starred {
-        color: #f5a623;
+        opacity: 1;
     }
 </style>

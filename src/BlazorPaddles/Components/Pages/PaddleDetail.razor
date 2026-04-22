@@ -39,7 +39,12 @@ else
             <article class="review-card">
                 <div class="review-header">
                     <strong>@review.ReviewerName</strong>
-                    <span>@($"{review.Rating}/5")</span>
+                    <div class="review-header-right">
+                        <span>@($"{review.Rating}/5")</span>
+                        <button class="favorite-btn @(review.IsFavorited ? "favorited" : "")" title="@(review.IsFavorited ? "Remove from favorites" : "Add to favorites")" @onclick="() => ToggleFavorite(review)">
+                            🐒
+                        </button>
+                    </div>
                 </div>
                 <p>@review.Comment</p>
             </article>
@@ -93,6 +98,23 @@ else
         finally
         {
             _isLoading = false;
+        }
+    }
+
+    private async Task ToggleFavorite(Pickleball.Shared.Models.PaddleReview review)
+    {
+        review.IsFavorited = !review.IsFavorited;
+
+        try
+        {
+            await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+            await dbContext.Reviews
+                .Where(r => r.Id == review.Id)
+                .ExecuteUpdateAsync(s => s.SetProperty(r => r.IsFavorited, review.IsFavorited));
+        }
+        catch
+        {
+            review.IsFavorited = !review.IsFavorited; // revert on failure
         }
     }
 }

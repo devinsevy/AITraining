@@ -78,6 +78,18 @@ public static class AppDatabase
         pragmaCommand.CommandText = "PRAGMA foreign_keys = ON;";
         await pragmaCommand.ExecuteNonQueryAsync(cancellationToken);
 
+        // Migrate existing databases that predate the IsFavorited column.
+        try
+        {
+            await using var alterCommand = connection.CreateCommand();
+            alterCommand.CommandText = "ALTER TABLE Reviews ADD COLUMN IsFavorited INTEGER NOT NULL DEFAULT 0;";
+            await alterCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
+        catch (SqliteException)
+        {
+            // Column already exists — safe to ignore.
+        }
+
         await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
 
         await ExecuteAsync(connection, transaction,
@@ -95,6 +107,7 @@ public static class AppDatabase
                 ReviewerName TEXT NOT NULL,
                 Rating INTEGER NOT NULL,
                 Comment TEXT NOT NULL,
+                IsFavorited INTEGER NOT NULL DEFAULT 0,
                 FOREIGN KEY (PaddleId) REFERENCES Paddles (Id) ON DELETE CASCADE
             );
 

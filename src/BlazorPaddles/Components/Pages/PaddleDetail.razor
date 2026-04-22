@@ -36,10 +36,15 @@ else
 
         @foreach (var review in _detail.Reviews)
         {
-            <article class="review-card">
+            <article class="review-card @(review.IsFavorite ? "is-favorite" : "")">
                 <div class="review-header">
                     <strong>@review.ReviewerName</strong>
                     <span>@($"{review.Rating}/5")</span>
+                    <button class="favorite-btn @(review.IsFavorite ? "is-active" : "")" title="@(review.IsFavorite ? "Remove from favorites" : "Mark as favorite")" @onclick="() => ToggleFavoriteAsync(review)">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+                            <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+                        </svg>
+                    </button>
                 </div>
                 <p>@review.Comment</p>
             </article>
@@ -54,6 +59,27 @@ else
     private Pickleball.Shared.Models.PaddleDetail? _detail;
     private bool _isLoading = true;
     private string? _errorMessage;
+
+    private async Task ToggleFavoriteAsync(Pickleball.Shared.Models.PaddleReview review)
+    {
+        review.IsFavorite = !review.IsFavorite;
+
+        try
+        {
+            await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+            await dbContext.Reviews
+                .Where(r => r.Id == review.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(r => r.IsFavorite, review.IsFavorite));
+        }
+        catch (Exception ex)
+        {
+            // Roll back optimistic update on failure.
+            review.IsFavorite = !review.IsFavorite;
+            _errorMessage = ex.Message;
+        }
+
+        StateHasChanged();
+    }
 
     protected override async Task OnParametersSetAsync()
     {

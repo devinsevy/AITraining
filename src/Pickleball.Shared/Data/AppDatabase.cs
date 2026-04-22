@@ -95,6 +95,7 @@ public static class AppDatabase
                 ReviewerName TEXT NOT NULL,
                 Rating INTEGER NOT NULL,
                 Comment TEXT NOT NULL,
+                IsFavorite INTEGER NOT NULL DEFAULT 0,
                 FOREIGN KEY (PaddleId) REFERENCES Paddles (Id) ON DELETE CASCADE
             );
 
@@ -133,6 +134,18 @@ public static class AppDatabase
             command.Parameters.AddWithValue("$rating", review.Rating);
             command.Parameters.AddWithValue("$comment", review.Comment);
             await command.ExecuteNonQueryAsync(cancellationToken);
+        }
+
+        // Migrate existing databases that predate the IsFavorite column.
+        try
+        {
+            await ExecuteAsync(connection, transaction,
+                "ALTER TABLE Reviews ADD COLUMN IsFavorite INTEGER NOT NULL DEFAULT 0;",
+                cancellationToken);
+        }
+        catch (SqliteException ex) when (ex.Message.Contains("duplicate column name", StringComparison.OrdinalIgnoreCase))
+        {
+            // Column already exists — nothing to do.
         }
 
         await transaction.CommitAsync(cancellationToken);

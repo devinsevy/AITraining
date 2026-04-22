@@ -136,6 +136,29 @@ public static class AppDatabase
         }
 
         await transaction.CommitAsync(cancellationToken);
+
+        // Idempotent migration: add IsFavorited column if it doesn't exist yet.
+        await using var columnCheckCommand = connection.CreateCommand();
+        columnCheckCommand.CommandText = "PRAGMA table_info(Reviews);";
+        var columnExists = false;
+        await using (var reader = await columnCheckCommand.ExecuteReaderAsync(cancellationToken))
+        {
+            while (await reader.ReadAsync(cancellationToken))
+            {
+                if (string.Equals(reader.GetString(1), "IsFavorited", StringComparison.OrdinalIgnoreCase))
+                {
+                    columnExists = true;
+                    break;
+                }
+            }
+        }
+
+        if (!columnExists)
+        {
+            await using var alterCommand = connection.CreateCommand();
+            alterCommand.CommandText = "ALTER TABLE Reviews ADD COLUMN IsFavorited INTEGER NOT NULL DEFAULT 0;";
+            await alterCommand.ExecuteNonQueryAsync(cancellationToken);
+        }
     }
 
     private static async Task ExecuteAsync(

@@ -36,10 +36,15 @@ else
 
         @foreach (var review in _detail.Reviews)
         {
-            <article class="review-card">
+            <article class="review-card @(review.IsFavorited ? "favorited" : "")">
                 <div class="review-header">
                     <strong>@review.ReviewerName</strong>
                     <span>@($"{review.Rating}/5")</span>
+                    <button class="star-btn @(review.IsFavorited ? "starred" : "")"
+                            @onclick="() => ToggleFavoriteAsync(review)"
+                            title="@(review.IsFavorited ? "Remove from favorites" : "Mark as favorite")">
+                        @(review.IsFavorited ? "\u2605" : "\u2606")
+                    </button>
                 </div>
                 <p>@review.Comment</p>
             </article>
@@ -54,6 +59,23 @@ else
     private Pickleball.Shared.Models.PaddleDetail? _detail;
     private bool _isLoading = true;
     private string? _errorMessage;
+
+    private async Task ToggleFavoriteAsync(Pickleball.Shared.Models.PaddleReview review)
+    {
+        try
+        {
+            await using var dbContext = await DbContextFactory.CreateDbContextAsync();
+            var entity = await dbContext.Reviews.FindAsync(review.Id);
+            if (entity is null) return;
+            entity.IsFavorited = !entity.IsFavorited;
+            await dbContext.SaveChangesAsync();
+            review.IsFavorited = entity.IsFavorited;
+        }
+        catch (Exception ex)
+        {
+            _errorMessage = ex.Message;
+        }
+    }
 
     protected override async Task OnParametersSetAsync()
     {
@@ -96,3 +118,26 @@ else
         }
     }
 }
+
+<style>
+    .star-btn {
+        background: none;
+        border: none;
+        padding: 0 0 0 0.5rem;
+        font-size: 1.25rem;
+        line-height: 1;
+        cursor: pointer;
+        color: #aaa;
+        transition: color 0.15s, transform 0.1s;
+        vertical-align: middle;
+    }
+
+    .star-btn:hover {
+        color: #f5a623;
+        transform: scale(1.2);
+    }
+
+    .star-btn.starred {
+        color: #f5a623;
+    }
+</style>

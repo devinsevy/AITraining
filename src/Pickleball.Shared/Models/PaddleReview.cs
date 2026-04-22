@@ -12,5 +12,7 @@ public sealed class PaddleReview
 
     public string Comment { get; set; } = string.Empty;
 
+    public bool IsFavorited { get; set; }
+
     public Paddle? Paddle { get; set; }
 }

@@ -30,6 +30,7 @@ public sealed class PickleballDbContext(DbContextOptions<PickleballDbContext> op
             entity.HasKey(review => review.Id);
             entity.Property(review => review.ReviewerName).IsRequired().HasMaxLength(80);
             entity.Property(review => review.Comment).IsRequired().HasMaxLength(800);
+            entity.Property(review => review.IsFavorited).HasDefaultValue(false);
         });
     }
 }
